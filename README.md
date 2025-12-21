@@ -101,7 +101,7 @@ poetry run python start.py llama3.1 mistral
 - **Backend**: Flask REST API with JSON file storage
 - **Frontend**: Vanilla JavaScript with server-sent events for real-time updates
 - **AI Integration**: Ollama Python SDK for local model inference
-- **PWA**: Service Worker for offline capability and app installation
+- **PWA**: Service Worker for app installation
 - **Responsive Design**: Mobile-first CSS with desktop optimization
 
 ### Project Structure
