@@ -135,6 +135,8 @@ Customize AI behavior by editing:
 - `Conversation/System_Prompts/One/system_prompt_one.json`
 - `Conversation/System_Prompts/Two/system_prompt_two.json`
 
+Or via the GUI.
+
 ## Use Cases
 
 - **Research**: Study AI interaction patterns and emergent behaviors
@@ -143,7 +145,7 @@ Customize AI behavior by editing:
 - **Testing**: Compare model capabilities and response styles
 - **Entertainment**: Create interesting conversations on any topic
 
-## Contributing
+<!--## Contributing
 
 Contributions are welcome! This project has technical depth in several areas:
 
@@ -160,7 +162,8 @@ Whether you're interested in improving the UI, optimizing the conversation logic
 - Report bugs and suggest features via GitHub Issues
 - Improve documentation
 - Submit pull requests for bug fixes or enhancements
-- Share interesting conversation examples
+- Share interesting conversation examples>
+-->
 
 ## License
 
