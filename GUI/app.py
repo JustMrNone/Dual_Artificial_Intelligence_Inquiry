@@ -503,9 +503,29 @@ def get_archives():
                     if isinstance(data, dict) and 'metadata' in data:
                         metadata = data['metadata']
                         models = metadata.get('models', {})
+                        
+                        # Get archived_at from metadata or fallback to last_updated or file time
+                        archived_at = metadata.get('archived_at')
+                        if not archived_at or archived_at == 'null':
+                            archived_at = metadata.get('last_updated')
+                        if not archived_at or archived_at == 'null' or archived_at is None:
+                            archived_at = datetime.fromtimestamp(os.path.getmtime(filepath)).isoformat()
+                        
+                        # Get message count from metadata or count messages
+                        message_count = metadata.get('message_count', 0)
+                        if message_count == 0 and 'messages' in data:
+                            message_count = len(data['messages'])
+                        
                         # Ensure models is a dict with both keys
                         if not isinstance(models, dict):
-                            models = {'model1': 'llama3.1', 'model2': 'llama3.2'}
+                            # Try to get from model_one and model_two structure
+                            if 'model_one' in metadata and 'model_two' in metadata:
+                                models = {
+                                    'model1': metadata['model_one'].get('name', 'llama3.1'),
+                                    'model2': metadata['model_two'].get('name', 'llama3.2')
+                                }
+                            else:
+                                models = {'model1': 'llama3.1', 'model2': 'llama3.2'}
                         else:
                             # Ensure both model keys exist
                             if 'model1' not in models:
@@ -515,8 +535,8 @@ def get_archives():
                         
                         archives.append({
                             'filename': filename,
-                            'archived_at': metadata.get('archived_at', ''),
-                            'message_count': metadata.get('message_count', 0),
+                            'archived_at': archived_at,
+                            'message_count': message_count,
                             'models': models
                         })
                     else:
@@ -843,5 +863,10 @@ def save_model_settings(model_name):
     except Exception as e:
         return jsonify({'success': False, 'message': f'Error saving settings: {str(e)}'}), 500
 
+@app.route('/offline')
+def offline():
+    """Offline fallback page"""
+    return render_template('chat.html')
+
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=False, host='0.0.0.0', port=5000)

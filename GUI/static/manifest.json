@@ -1,0 +1,66 @@
+{
+  "name": "AIs Discussion",
+  "short_name": "AI Discussion",
+  "description": "AI-powered discussions between two AI models",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#007AFF",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/static/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/static/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/static/img/Desktop.png",
+      "sizes": "1888x1023",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Desktop View - Light Mode"
+    },
+    {
+      "src": "/static/img/Dark_Desktop.png",
+      "sizes": "1890x1023",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Desktop View - Dark Mode"
+    },
+    {
+      "src": "/static/img/Mobile.png",
+      "sizes": "508x890",
+      "type": "image/png",
+      "label": "Mobile View - Light Mode"
+    },
+    {
+      "src": "/static/img/Dark_Mobile.png",
+      "sizes": "509x890",
+      "type": "image/png",
+      "label": "Mobile View - Dark Mode"
+    }
+  ],
+  "categories": ["education", "entertainment"]
+}

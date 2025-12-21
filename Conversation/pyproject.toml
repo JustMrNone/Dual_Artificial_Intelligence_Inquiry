@@ -1,0 +1,15 @@
+[tool.poetry]
+name = "ai-conversation"
+version = "1.0.0"
+description = "Eternal AI Discussion Module"
+authors = ["Your Name <you@example.com>"]
+license = "MIT"
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.13"
+ollama = "^0.4.4"
+
+[build-system]
+requires = ["poetry-core>=2.0.0"]
+build-backend = "poetry.core.masonry.api"

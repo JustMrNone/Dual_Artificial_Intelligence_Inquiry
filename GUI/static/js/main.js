@@ -886,12 +886,13 @@ function toggleSearch() {
 }
 
 function searchMessages() {
-    const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
+    const searchInput = document.getElementById('search-input');
+    const searchTerm = searchInput.value.toLowerCase().trim();
     const clearBtn = document.getElementById('search-clear');
     const container = document.getElementById('chat-messages');
     
     // Show/hide clear button
-    clearBtn.style.display = searchTerm ? 'flex' : 'none';
+    if (clearBtn) clearBtn.style.display = searchTerm ? 'flex' : 'none';
     
     if (!searchTerm) {
         // Re-render messages without highlights
@@ -941,11 +942,11 @@ function escapeRegex(string) {
 }
 
 function clearSearch() {
-    const input = document.getElementById('search-input');
+    const desktopInput = document.getElementById('search-input');
     const clearBtn = document.getElementById('search-clear');
     
-    input.value = '';
-    clearBtn.style.display = 'none';
+    if (desktopInput) desktopInput.value = '';
+    if (clearBtn) clearBtn.style.display = 'none';
     
     // Re-render messages to remove highlights
     chatApp.renderMessages();
@@ -955,7 +956,7 @@ function clearSearch() {
 function toggleTheme() {
     const html = document.documentElement;
     const themeToggle = document.getElementById('theme-toggle');
-    const icon = themeToggle.querySelector('i');
+    const mobileThemeToggle = document.getElementById('mobile-theme-toggle');
     
     const currentTheme = html.getAttribute('data-theme');
     const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
@@ -963,13 +964,32 @@ function toggleTheme() {
     html.setAttribute('data-theme', newTheme);
     localStorage.setItem('theme', newTheme);
     
-    // Update icon
-    if (newTheme === 'dark') {
-        icon.classList.remove('fa-moon');
-        icon.classList.add('fa-sun');
-    } else {
-        icon.classList.remove('fa-sun');
-        icon.classList.add('fa-moon');
+    // Update desktop icon
+    if (themeToggle) {
+        const icon = themeToggle.querySelector('i');
+        if (icon) {
+            if (newTheme === 'dark') {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        }
+    }
+    
+    // Update mobile icon
+    if (mobileThemeToggle) {
+        const icon = mobileThemeToggle.querySelector('i');
+        if (icon) {
+            if (newTheme === 'dark') {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        }
     }
 }
 
@@ -981,11 +1001,78 @@ function loadTheme() {
     
     html.setAttribute('data-theme', savedTheme);
     
+    // Update theme toggle icon
     if (themeToggle) {
         const icon = themeToggle.querySelector('i');
-        if (savedTheme === 'dark') {
+        if (icon && savedTheme === 'dark') {
             icon.classList.remove('fa-moon');
             icon.classList.add('fa-sun');
+        }
+    }
+}
+
+// Toggle model configuration section
+function toggleModelConfig() {
+    const modelSelectionContainer = document.getElementById('model-selection-container');
+    const toggleBtn = document.getElementById('model-config-toggle');
+    const pinBtn = document.getElementById('model-config-pin');
+    const icon = toggleBtn.querySelector('i');
+    
+    // Don't toggle if pinned
+    if (pinBtn && pinBtn.classList.contains('pinned')) {
+        return;
+    }
+    
+    if (modelSelectionContainer.style.display === 'none' || modelSelectionContainer.style.display === '') {
+        modelSelectionContainer.style.display = 'flex';
+        icon.style.transform = 'rotate(90deg)';
+    } else {
+        modelSelectionContainer.style.display = 'none';
+        icon.style.transform = 'rotate(0deg)';
+    }
+}
+
+// Toggle model configuration pin
+function toggleModelConfigPin() {
+    const pinBtn = document.getElementById('model-config-pin');
+    const modelSelectionContainer = document.getElementById('model-selection-container');
+    
+    if (pinBtn.classList.contains('pinned')) {
+        // Unpin
+        pinBtn.classList.remove('pinned');
+        modelSelectionContainer.classList.remove('pinned');
+        pinBtn.title = 'Pin Models Config';
+        localStorage.setItem('modelConfigPinned', 'false');
+    } else {
+        // Pin
+        pinBtn.classList.add('pinned');
+        modelSelectionContainer.classList.add('pinned');
+        modelSelectionContainer.style.display = 'flex';
+        pinBtn.title = 'Unpin Models Config';
+        localStorage.setItem('modelConfigPinned', 'true');
+    }
+}
+
+// Load pin state on page load
+function loadModelConfigPinState() {
+    const isPinned = localStorage.getItem('modelConfigPinned') === 'true';
+    if (isPinned) {
+        const pinBtn = document.getElementById('model-config-pin');
+        const modelSelectionContainer = document.getElementById('model-selection-container');
+        const toggleBtn = document.getElementById('model-config-toggle');
+        
+        if (pinBtn && modelSelectionContainer) {
+            pinBtn.classList.add('pinned');
+            modelSelectionContainer.classList.add('pinned');
+            modelSelectionContainer.style.display = 'flex';
+            pinBtn.title = 'Unpin Models Config';
+            
+            if (toggleBtn) {
+                const icon = toggleBtn.querySelector('i');
+                if (icon) {
+                    icon.style.transform = 'rotate(90deg)';
+                }
+            }
         }
     }
 }
@@ -993,6 +1080,7 @@ function loadTheme() {
 // Initialize app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     loadTheme();
+    loadModelConfigPinState();
     chatApp = new ChatApp();
     
     // Add JSON validation listener
