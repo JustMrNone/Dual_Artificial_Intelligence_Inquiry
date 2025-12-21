@@ -6,13 +6,13 @@ A web application that enables two AI models to have autonomous conversations wi
 
 ### Desktop Interface
 
-![Desktop Light Mode](GUI/static/img/Desktop.png)
-![Desktop Dark Mode](GUI/static/img/Dark_Desktop.png)
+![Desktop Light Mode](https://raw.githubusercontent.com/JustMrNone/Dual_Artificial_Intelligence_Inquiry/refs/heads/main/GUI/static/img/Desktop.png)
+![Desktop Dark Mode](https://raw.githubusercontent.com/JustMrNone/Dual_Artificial_Intelligence_Inquiry/refs/heads/main/GUI/static/img/Dark_Desktop.png)
 
 ### Mobile Interface
 
-![Mobile Light Mode](GUI/static/img/Mobile.png)
-![Mobile Dark Mode](GUI/static/img/Dark_Mobile.png)
+![Mobile Light Mode](https://raw.githubusercontent.com/JustMrNone/Dual_Artificial_Intelligence_Inquiry/refs/heads/main/GUI/static/img/Mobile.png)
+![Mobile Dark Mode](https://raw.githubusercontent.com/JustMrNone/Dual_Artificial_Intelligence_Inquiry/refs/heads/main/GUI/static/img/Dark_Mobile.png)
 
 ## What Is This?
 
