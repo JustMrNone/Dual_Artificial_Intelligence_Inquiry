@@ -869,4 +869,23 @@ def offline():
     return render_template('chat.html')
 
 if __name__ == '__main__':
-    app.run(debug=False, host='0.0.0.0', port=5000)
+    import sys
+    import socket
+    
+    # Check if --dev flag is passed for development mode
+    if '--dev' in sys.argv:
+        print("Running in development mode with Flask dev server...")
+        app.run(debug=True, host='0.0.0.0', port=5000)
+    else:
+        # Production mode with Waitress
+        from waitress import serve
+        
+        # Get local IP address
+        hostname = socket.gethostname()
+        local_ip = socket.gethostbyname(hostname)
+        
+        print("Starting production server with Waitress...")
+        print(f" * Running on http://127.0.0.1:5000")
+        print(f" * Running on http://{local_ip}:5000")
+        print("Press Ctrl+C to stop")
+        serve(app, host='0.0.0.0', port=5000, threads=4)
