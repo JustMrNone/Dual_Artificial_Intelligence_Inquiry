@@ -637,6 +637,7 @@ class ChatApp {
                     align-items: center;
                     gap: 10px;
                     animation: slideInNotification 0.3s ease;
+                    max-width: 350px;
                 }
                 .notification button {
                     background: none;
@@ -656,8 +657,29 @@ class ChatApp {
                     from { transform: translateX(100%); opacity: 0; }
                     to { transform: translateX(0); opacity: 1; }
                 }
+                @media (max-width: 768px) {
+                    .notification {
+                        top: 100px;
+                        right: 10px;
+                        left: 10px;
+                        max-width: calc(100% - 20px);
+                        padding: 10px 12px;
+                        font-size: 0.85rem;
+                    }
+                    .notification + .notification {
+                        margin-top: 60px;
+                    }
+                }
             `;
             document.head.appendChild(style);
+        }
+        
+        // Stack notifications properly
+        const existingNotifications = document.querySelectorAll('.notification');
+        if (existingNotifications.length > 0) {
+            const isMobile = window.innerWidth <= 768;
+            const offset = isMobile ? 120 + (existingNotifications.length * 60) : 20 + (existingNotifications.length * 60);
+            notification.style.top = `${offset}px`;
         }
         
         document.body.appendChild(notification);

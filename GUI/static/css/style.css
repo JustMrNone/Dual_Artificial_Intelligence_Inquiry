@@ -746,6 +746,19 @@ body {
     transform: translateX(-50%);
 }
 
+@media (max-width: 768px) {
+    .loading-indicator {
+        font-size: 0.85rem;
+        padding: 0.3rem 0.5rem;
+        gap: 0.3rem;
+        position: fixed;
+        top: 60px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 99;
+    }
+}
+
 .loading-dots {
     display: flex;
     gap: 0.4rem;
