@@ -871,6 +871,7 @@ def offline():
 if __name__ == '__main__':
     import sys
     import socket
+    import logging
     
     # Check if --dev flag is passed for development mode
     if '--dev' in sys.argv:
@@ -884,8 +885,32 @@ if __name__ == '__main__':
         hostname = socket.gethostname()
         local_ip = socket.gethostbyname(hostname)
         
-        print("Starting production server with Waitress...")
+        # Check if --logs flag is passed to enable logging
+        enable_logs = '--logs' in sys.argv
+        
+        if enable_logs:
+            # Configure logging for Waitress
+            logger = logging.getLogger('waitress')
+            logger.setLevel(logging.INFO)
+            handler = logging.StreamHandler()
+            handler.setFormatter(logging.Formatter('%(asctime)s [%(levelname)s] %(message)s'))
+            logger.addHandler(handler)
+            
+            # Also enable Flask app logging
+            app.logger.setLevel(logging.INFO)
+            app.logger.addHandler(handler)
+            
+            print("Starting production server with Waitress (logs enabled)...")
+        else:
+            print("Starting production server with Waitress...")
+        
         print(f" * Running on http://127.0.0.1:5000")
         print(f" * Running on http://{local_ip}:5000")
         print("Press Ctrl+C to stop")
+        
+        if enable_logs:
+            print(" * Logging is enabled (use --logs to enable/disable)")
+        else:
+            print(" * Use 'python app.py --logs' to enable request logging")
+        
         serve(app, host='0.0.0.0', port=5000, threads=4)

@@ -106,7 +106,7 @@ poetry run python start.py llama3.1 mistral
 
 ### Project Structure
 
-```
+```md
 ├── GUI/                    # Web application
 │   ├── app.py             # Flask backend
 │   ├── static/            # CSS, JS, PWA assets
