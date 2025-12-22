@@ -431,6 +431,33 @@ body {
     align-items: center;
     gap: 0.75rem;
     position: relative;
+    cursor: grab;
+}
+
+.archive-item:active {
+    cursor: grabbing;
+}
+
+.archive-item.dragging {
+    opacity: 0.5;
+    cursor: grabbing;
+}
+
+.archive-item.drag-over {
+    border-color: var(--primary-color);
+    border-width: 2px;
+    background: var(--background-tertiary);
+    transform: scale(1.02);
+}
+
+.archive-item.drag-over-top {
+    border-top: 3px solid var(--primary-color);
+    margin-top: 8px;
+}
+
+.archive-item.drag-over-bottom {
+    border-bottom: 3px solid var(--primary-color);
+    margin-bottom: 8px;
 }
 
 .archive-item:hover {
@@ -438,6 +465,26 @@ body {
     border-color: var(--primary-color);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 122, 255, 0.15);
+}
+
+.archive-item-drag-handle {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-tertiary);
+    cursor: grab;
+    transition: color 0.2s ease;
+}
+
+.archive-item-drag-handle:hover {
+    color: var(--primary-color);
+}
+
+.archive-item:active .archive-item-drag-handle {
+    cursor: grabbing;
 }
 
 .archive-item-content {
@@ -988,7 +1035,7 @@ body {
 }
 
 .model-input select {
-    padding: 0.75rem;
+    padding: 0.75rem 2.5rem 0.75rem 0.75rem;
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-small);
     background: var(--background-secondary);
@@ -996,6 +1043,19 @@ body {
     font-family: var(--font-family);
     font-size: 1rem;
     transition: all 0.2s ease;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236E6E73' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 12px;
+}
+
+.model-input select:hover {
+    border-color: var(--primary-color);
+    background-color: var(--background-tertiary);
 }
 
 .model-input select:focus {
@@ -1006,8 +1066,13 @@ body {
 
 /* Dark mode input styling */
 [data-theme="dark"] .model-input select {
-    background: var(--background-tertiary);
+    background-color: var(--background-tertiary);
     border-color: var(--border-color);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23EBEBF5' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+}
+
+[data-theme="dark"] .model-input select:hover {
+    background-color: var(--background-secondary);
 }
 
 [data-theme="dark"] .model-input select:focus {

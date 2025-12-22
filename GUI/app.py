@@ -2,7 +2,7 @@ from flask import Flask, render_template, jsonify, request
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Dict, Optional
 from threading import Thread
 import subprocess
@@ -32,6 +32,17 @@ def create_default_conversation_structure(model1='llama3.1', model2='llama3.2'):
             # Update model names to match selected models
             structure['metadata']['model_one']['name'] = model1
             structure['metadata']['model_two']['name'] = model2
+            
+            # Ensure emojis exist with proper defaults
+            if 'emoji' not in structure['metadata']['model_one']:
+                structure['metadata']['model_one']['emoji'] = '🤖'
+            if 'display_name' not in structure['metadata']['model_one']:
+                structure['metadata']['model_one']['display_name'] = 'AI One'
+            
+            if 'emoji' not in structure['metadata']['model_two']:
+                structure['metadata']['model_two']['emoji'] = '🤖'
+            if 'display_name' not in structure['metadata']['model_two']:
+                structure['metadata']['model_two']['display_name'] = 'AI Two'
             
             # Add models tracking object
             structure['metadata']['models'] = {
@@ -841,22 +852,73 @@ def get_archives():
                             'filename': filename,
                             'archived_at': archived_at,
                             'message_count': message_count,
-                            'models': models
+                            'models': models,
+                            'display_order': metadata.get('display_order', None)
                         })
+                        
+                        # Debug: print what we loaded
+                        # print(f"Loaded {filename}: display_order={metadata.get('display_order', 'None')}")
                     else:
                         # Old format - just messages array
                         archives.append({
                             'filename': filename,
                             'archived_at': datetime.fromtimestamp(os.path.getmtime(filepath)).isoformat(),
                             'message_count': len(data) if isinstance(data, list) else 0,
-                            'models': {'model1': 'llama3.1', 'model2': 'llama3.2'}
+                            'models': {'model1': 'llama3.1', 'model2': 'llama3.2'},
+                            'display_order': None
                         })
+                        # print(f"Loaded {filename}: OLD FORMAT, no display_order")
                 except Exception as e:
                     # print(f"Error reading archive {filename}: {e}")
                     continue
         
-        # Sort by archived_at descending (newest first)
-        archives.sort(key=lambda x: x['archived_at'], reverse=True)
+        # print(f"\nTotal archives loaded: {len(archives)}")
+        # print("Before sorting:")
+        # for a in archives:
+        #     print(f"  {a['filename']}: display_order={a.get('display_order')}")
+        
+        # Ensure ALL archives have a display_order
+        # First, find the highest existing order
+        max_order = -1
+        for archive in archives:
+            order = archive.get('display_order')
+            if order is not None and order > max_order:
+                max_order = order
+        
+        # Assign order to archives that don't have one
+        next_order = max_order + 1
+        for archive in archives:
+            if archive.get('display_order') is None:
+                # Assign order and save it to the file immediately
+                filepath = os.path.join(previous_dir, archive['filename'])
+                try:
+                    with open(filepath, 'r', encoding='utf-8') as f:
+                        file_data = json.load(f)
+                    
+                    if not isinstance(file_data, dict):
+                        file_data = {'metadata': {}, 'messages': file_data}
+                    
+                    if 'metadata' not in file_data:
+                        file_data['metadata'] = {}
+                    
+                    file_data['metadata']['display_order'] = next_order
+                    
+                    with open(filepath, 'w', encoding='utf-8') as f:
+                        json.dump(file_data, f, indent=2, ensure_ascii=False)
+                    
+                    archive['display_order'] = next_order
+                    next_order += 1
+                except Exception as e:
+                    archive['display_order'] = next_order
+                    next_order += 1
+        
+        # ALWAYS sort by display_order only, ascending (0 at top)
+        archives.sort(key=lambda x: x.get('display_order', 999999))
+        
+        # print("\nAfter sorting:")
+        # for a in archives:
+        #     print(f"  {a['filename']}: display_order={a.get('display_order')}")
+        # print("")
         
         return jsonify({'success': True, 'archives': archives})
         
@@ -939,7 +1001,7 @@ def load_archive():
                 
                 # Clear the main Conversations.json after archiving
                 with open(history_file, 'w', encoding='utf-8') as f:
-                    json.dump({'metadata': {}, 'messages': []}, f)
+                    json.dump({'metadata': {}, 'messages': []}, f, indent=2, ensure_ascii=False)
         
         # Set current archive so new messages save to this file
         conv_manager.current_archive = archived_path
@@ -1007,25 +1069,99 @@ def delete_archive():
         data = request.get_json() or {}
         filename = data.get('filename')
         
+     
         if not filename:
             return jsonify({'success': False, 'message': 'Filename required'}), 400
         
         previous_dir = conv_manager.get_previous_dir()
         archived_path = os.path.join(previous_dir, filename)
         
+
         if not os.path.exists(archived_path):
             return jsonify({'success': False, 'message': 'Archive not found'}), 404
         
+        # Check if this is the currently loaded archive
+        is_current = conv_manager.current_archive == archived_path
+  
         # Delete the file
         os.remove(archived_path)
+     
+        # If this was the current archive, clear it and start a new conversation
+        if is_current:
+            # print("This was the current archive, creating new conversation...")
+            conv_manager.current_archive = None
+            # Create a new empty conversation in the main file
+            main_history = os.path.join(conv_manager.get_history_dir(), "Conversations.json")
+            default_model1 = conv_manager.current_models.get('model1', 'llama3.1')
+            default_model2 = conv_manager.current_models.get('model2', 'llama3.2')
+            
+            with open(main_history, 'w', encoding='utf-8') as f:
+                json.dump(create_default_conversation_structure(default_model1, default_model2), f, indent=2, ensure_ascii=False)
+            # print(f"New conversation created at: {main_history}")
         
+        # print(f"Returning success with was_current={is_current}")
         return jsonify({
             'success': True,
-            'message': 'Archive deleted successfully'
+            'message': 'Archive deleted successfully',
+            'was_current': is_current
         })
         
     except Exception as e:
         return jsonify({'success': False, 'message': f'Error deleting archive: {str(e)}'}), 500
+
+@app.route('/api/reorder-archives', methods=['POST'])
+def reorder_archives():
+    """API endpoint to save the new order of archived conversations"""
+    try:
+        data = request.get_json() or {}
+        order = data.get('order', [])
+        
+        # print(f"Reorder request received with {len(order)} items")
+        
+        if not order or not isinstance(order, list):
+            return jsonify({'success': False, 'message': 'Invalid order data'}), 400
+        
+        previous_dir = conv_manager.get_previous_dir()
+        
+        # Update ALL files with their new sequential display_order
+        updated_count = 0
+        for index, filename in enumerate(order):
+            archived_path = os.path.join(previous_dir, filename)
+            
+            if os.path.exists(archived_path):
+                try:
+                    with open(archived_path, 'r', encoding='utf-8') as f:
+                        archive_data = json.load(f)
+                    
+                    # Ensure metadata exists
+                    if not isinstance(archive_data, dict):
+                        archive_data = {'metadata': {}, 'messages': archive_data}
+                    
+                    if 'metadata' not in archive_data:
+                        archive_data['metadata'] = {}
+                    
+                    # Set the display_order to the current index
+                    archive_data['metadata']['display_order'] = index
+                    
+                    # Write back to file
+                    with open(archived_path, 'w', encoding='utf-8') as f:
+                        json.dump(archive_data, f, indent=2, ensure_ascii=False)
+                    
+                    # print(f"Updated {filename} with display_order={index}")
+                    updated_count += 1
+                except Exception as e:
+                    # print(f"Error updating {filename}: {e}")
+                    continue
+        
+        # print(f"Successfully updated {updated_count} files")
+        return jsonify({
+            'success': True,
+            'message': f'Updated {updated_count} archives with new order'
+        })
+        
+    except Exception as e:
+        # print(f"Error in reorder_archives: {e}")
+        return jsonify({'success': False, 'message': f'Error saving archive order: {str(e)}'}), 500
 
 @app.route('/api/model-settings/<model_name>', methods=['GET'])
 def get_model_settings(model_name):

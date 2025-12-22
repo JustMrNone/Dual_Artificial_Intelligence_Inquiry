@@ -62,7 +62,10 @@ class ChatApp {
             
             return {
                 html: `
-                    <div class="archive-item">
+                    <div class="archive-item" draggable="true" data-filename="${archive.filename}">
+                        <div class="archive-item-drag-handle" title="Drag to reorder">
+                            <i class="fas fa-grip-vertical"></i>
+                        </div>
                         <div class="archive-item-content">
                             <div class="archive-item-header">
                                 <span class="archive-item-date">${formattedDate}</span>
@@ -103,7 +106,110 @@ class ChatApp {
                 e.stopPropagation();
                 this.showDeleteConfirmation(archiveItems[index].filename);
             };
+            
+            // Add drag and drop event listeners
+            this.setupDragAndDrop(item);
         });
+    }
+
+    setupDragAndDrop(item) {
+        item.addEventListener('dragstart', (e) => {
+            item.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', item.dataset.filename);
+        });
+        
+        item.addEventListener('dragend', (e) => {
+            item.classList.remove('dragging');
+            
+            // Remove all drag-over indicators and placeholders
+            document.querySelectorAll('.archive-item').forEach(el => {
+                el.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+            });
+            
+            // Save new order to backend after a short delay to ensure DOM is updated
+            setTimeout(() => {
+                this.saveArchiveOrder();
+            }, 100);
+        });
+        
+        item.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            
+            const draggingItem = document.querySelector('.dragging');
+            if (!draggingItem || draggingItem === item) return;
+            
+            const container = item.parentNode;
+            const mouseY = e.clientY;
+            const itemRect = item.getBoundingClientRect();
+            const itemMiddle = itemRect.top + itemRect.height / 2;
+            
+            // Remove previous indicators
+            document.querySelectorAll('.archive-item').forEach(el => {
+                el.classList.remove('drag-over-top', 'drag-over-bottom');
+            });
+            
+            // Determine if we should insert before or after and add visual indicator
+            if (mouseY < itemMiddle) {
+                // Insert before this item
+                item.classList.add('drag-over-top');
+                container.insertBefore(draggingItem, item);
+            } else {
+                // Insert after this item
+                item.classList.add('drag-over-bottom');
+                container.insertBefore(draggingItem, item.nextSibling);
+            }
+        });
+        
+        item.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+        });
+        
+        item.addEventListener('dragleave', (e) => {
+            // Only remove indicators if we're actually leaving this element
+            const rect = item.getBoundingClientRect();
+            const x = e.clientX;
+            const y = e.clientY;
+            
+            if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) {
+                item.classList.remove('drag-over-top', 'drag-over-bottom');
+            }
+        });
+        
+        item.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            item.classList.remove('drag-over-top', 'drag-over-bottom');
+        });
+    }
+    
+    async saveArchiveOrder() {
+        try {
+            const container = document.getElementById('archives-list');
+            const items = container.querySelectorAll('.archive-item');
+            const order = Array.from(items).map(item => item.dataset.filename);
+            
+            console.log('Saving new archive order:', order);
+            
+            const response = await fetch('/api/reorder-archives', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ order })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                console.log('Archive order saved successfully:', result.message);
+            } else {
+                console.error('Failed to save archive order:', result.message);
+            }
+        } catch (error) {
+            console.error('Error saving archive order:', error);
+        }
     }
 
     async loadArchivedConversation(filename) {
@@ -698,6 +804,7 @@ class ChatApp {
 
     async deleteConversation(filename) {
         try {
+            console.log('DELETE CONVERSATION CALLED:', filename);
             const response = await fetch('/api/delete-archive', {
                 method: 'POST',
                 headers: {
@@ -707,10 +814,19 @@ class ChatApp {
             });
             
             const result = await response.json();
+            console.log('DELETE RESPONSE:', result);
             
             if (result.success) {
                 this.showNotification('Conversation deleted successfully', 'success');
+                
+                // If this was the currently loaded conversation, reload messages to show new conversation
+                if (result.was_current) {
+                    console.log('Deleted file was current, reloading messages...');
+                    await this.loadMessages();
+                }
+                
                 // Reload archives list
+                console.log('Reloading archives list...');
                 this.loadArchives();
             } else {
                 this.showError(result.message || 'Failed to delete conversation');
