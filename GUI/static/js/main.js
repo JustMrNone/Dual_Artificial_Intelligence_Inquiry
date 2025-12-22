@@ -361,10 +361,17 @@ class ChatApp {
             } else {
                 // Fallback for old format
                 this.messages = data;
-                this.conversationMetadata = {
-                    model_one: { display_name: 'AI One', emoji: '🤖' },
-                    model_two: { display_name: 'AI Two', emoji: '🤖' }
-                };
+                // Force reload to get proper metadata
+                const retryResponse = await fetch(`/api/conversations?_t=${new Date().getTime()}`);
+                const retryData = await retryResponse.json();
+                if (retryData.metadata) {
+                    this.conversationMetadata = retryData.metadata;
+                } else {
+                    this.conversationMetadata = {
+                        model_one: { display_name: 'AI One', emoji: '🤖' },
+                        model_two: { display_name: 'AI Two', emoji: '🤖' }
+                    };
+                }
                 console.log('Using fallback metadata:', this.conversationMetadata); // Debug log
             }
             
@@ -490,6 +497,21 @@ class ChatApp {
     }
 
     formatMessageContent(content) {
+        // Check if content contains <think> tags and process them
+        let processedContent = content;
+        
+        // Extract and replace <think> sections with styled divs, but skip empty ones
+        processedContent = processedContent.replace(
+            /<think>([\s\S]*?)<\/think>/gi,
+            (match, thinkContent) => {
+                // Skip empty or whitespace-only think tags
+                if (!thinkContent || thinkContent.trim() === '') {
+                    return '';
+                }
+                return '<div class="ai-thinking" title="AI internal reasoning">' + thinkContent + '</div>';
+            }
+        );
+        
         // Configure marked options for better markdown rendering
         marked.setOptions({
             breaks: true,          // Convert \n to <br>
@@ -499,7 +521,7 @@ class ChatApp {
         });
         
         // Parse markdown content
-        let formattedContent = marked.parse(content);
+        let formattedContent = marked.parse(processedContent);
         
         // Add emphasis to key philosophical terms
         formattedContent = formattedContent.replace(
@@ -629,12 +651,11 @@ class ChatApp {
     }
 
     async startConversation() {
-        // For new conversations, use Base.json defaults instead of current dropdown values
-        const model1 = 'llama3.1';
-        const model2 = 'llama3.2';
+        // Get currently selected models from dropdowns
+        const model1 = document.getElementById('model1').value;
+        const model2 = document.getElementById('model2').value;
         
-        // Update dropdowns to match the defaults for new conversation
-        this.setModelDropdowns(model1, model2);
+        console.log('Starting conversation with models:', model1, model2);
         
         try {
             const response = await fetch('/api/start', {
@@ -646,9 +667,12 @@ class ChatApp {
             });
             
             const result = await response.json();
+            console.log('Start conversation result:', result);
             
             if (result.success) {
                 this.showNotification('Discussion started! The AIs are now talking...', 'success');
+                // Reload messages to get fresh metadata with proper emojis
+                await this.loadMessages();
                 this.updateStatus();
             } else {
                 this.showNotification(result.message, 'warning');

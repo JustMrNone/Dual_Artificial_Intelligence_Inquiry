@@ -17,6 +17,7 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY') #set this in .env eg. SECRET_KEY = YOURKEY 
+app.config['JSON_AS_ASCII'] = False  # Ensure emojis are sent properly in JSON responses 
 
 def create_default_conversation_structure(model1='llama3.1', model2='llama3.2'):
     """Create default conversation structure by loading from base.json and updating model names"""
@@ -590,16 +591,24 @@ def check_updates():
 @app.route('/api/start', methods=['POST'])
 def start_conversation():
     """API endpoint to start a new conversation"""
-    data = request.get_json() or {}
-    model1 = data.get('model1', 'llama3.1')
-    model2 = data.get('model2', 'llama3.2')
-    
-    success = conv_manager.start_conversation(model1, model2)
-    
-    return jsonify({
-        'success': success,
-        'message': 'Conversation started' if success else 'Conversation already running'
-    })
+    try:
+        data = request.get_json() or {}
+        model1 = data.get('model1', 'llama3.1')
+        model2 = data.get('model2', 'llama3.2')
+        success = conv_manager.start_conversation(model1, model2)
+        
+        return jsonify({
+            'success': success,
+            'message': 'Conversation started' if success else 'Conversation already running'
+        })
+    except Exception as e:
+        print(f"ERROR starting conversation: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'message': f'Error: {str(e)}'
+        }), 500
 
 @app.route('/api/stop', methods=['POST'])
 def stop_conversation():
