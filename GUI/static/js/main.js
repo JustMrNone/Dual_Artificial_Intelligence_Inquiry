@@ -425,31 +425,34 @@ class ChatApp {
         const messagesHTML = this.messages.map(message => this.createMessageHTML(message)).join('');
         wrapper.innerHTML = messagesHTML + '<div class="bottom-spacer" id="bottom-spacer"></div>';
         
-        // Force scroll to absolute bottom using multiple methods
-        const forceScroll = () => {
-            container.scrollTop = container.scrollHeight;
-        };
-        
-        // Immediate scroll
-        forceScroll();
-        
-        // After DOM updates
-        setTimeout(forceScroll, 0);
-        setTimeout(forceScroll, 10);
-        setTimeout(forceScroll, 50);
-        setTimeout(forceScroll, 100);
-        setTimeout(forceScroll, 200);
-        setTimeout(forceScroll, 400);
-        
-        // Also use scrollIntoView as backup
-        setTimeout(() => {
-            const spacer = document.getElementById('bottom-spacer');
-            if (spacer) {
-                spacer.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
-                // Force one more scroll after scrollIntoView
-                setTimeout(() => container.scrollTop = container.scrollHeight, 10);
-            }
-        }, 50);
+        // Only auto-scroll if enabled
+        if (this.autoScrollEnabled) {
+            // Force scroll to absolute bottom using multiple methods
+            const forceScroll = () => {
+                container.scrollTop = container.scrollHeight;
+            };
+            
+            // Immediate scroll
+            forceScroll();
+            
+            // After DOM updates
+            setTimeout(forceScroll, 0);
+            setTimeout(forceScroll, 10);
+            setTimeout(forceScroll, 50);
+            setTimeout(forceScroll, 100);
+            setTimeout(forceScroll, 200);
+            setTimeout(forceScroll, 400);
+            
+            // Also use scrollIntoView as backup
+            setTimeout(() => {
+                const spacer = document.getElementById('bottom-spacer');
+                if (spacer) {
+                    spacer.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
+                    // Force one more scroll after scrollIntoView
+                    setTimeout(() => container.scrollTop = container.scrollHeight, 10);
+                }
+            }, 50);
+        }
     }
     
     scrollToBottom() {
@@ -609,14 +612,18 @@ class ChatApp {
             this.isPaused = status.is_paused;
             
             const indicator = document.getElementById('status-indicator');
+            const mobileIndicator = document.getElementById('mobile-status');
             const statusText = indicator.querySelector('.status-text');
+            const mobileStatusText = mobileIndicator.querySelector('.status-text');
             const startStopBtn = document.getElementById('start-stop-btn');
             const pauseResumeBtn = document.getElementById('pause-resume-btn');
             const loadingIndicator = document.getElementById('loading-indicator');
             
             if (this.isRunning && !this.isPaused) {
                 indicator.classList.add('active');
+                mobileIndicator.classList.add('active');
                 statusText.textContent = 'Discussion Active';
+                mobileStatusText.textContent = 'Discussion Active';
                 startStopBtn.disabled = false;
                 startStopBtn.innerHTML = '<i class="fas fa-stop"></i> Stop Discussion';
                 startStopBtn.className = 'btn btn-danger';
@@ -626,7 +633,9 @@ class ChatApp {
                 loadingIndicator.style.display = 'flex';
             } else if (this.isPaused) {
                 indicator.classList.remove('active');
+                mobileIndicator.classList.remove('active');
                 statusText.textContent = `Discussion Paused (${status.total_messages} messages)`;
+                mobileStatusText.textContent = `Discussion Paused (${status.total_messages} messages)`;
                 startStopBtn.disabled = false;
                 startStopBtn.innerHTML = '<i class="fas fa-stop"></i> Stop Discussion';
                 startStopBtn.className = 'btn btn-danger';
@@ -636,7 +645,9 @@ class ChatApp {
                 loadingIndicator.style.display = 'none';
             } else {
                 indicator.classList.remove('active');
+                mobileIndicator.classList.remove('active');
                 statusText.textContent = `Idle (${status.total_messages} messages)`;
+                mobileStatusText.textContent = `Idle (${status.total_messages} messages)`;
                 startStopBtn.disabled = false;
                 startStopBtn.innerHTML = '<i class="fas fa-play"></i> Start Discussion';
                 startStopBtn.className = 'btn btn-primary';
@@ -1014,6 +1025,30 @@ function scrollToTop() {
         // Fallback: scroll window
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+}
+
+function scrollToBottomManual() {
+    const container = document.getElementById('chat-messages');
+    if (!container) return;
+    
+    // Use the same robust approach as auto-scroll
+    const forceScroll = () => {
+        container.scrollTop = container.scrollHeight;
+    };
+    
+    // Immediate scroll
+    forceScroll();
+    
+    // Also try scrollIntoView on the bottom spacer
+    setTimeout(() => {
+        const spacer = document.getElementById('bottom-spacer');
+        if (spacer) {
+            spacer.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        } else {
+            // Fallback to forced scroll
+            forceScroll();
+        }
+    }, 10);
 }
 
 function startNewChat() {
@@ -1439,6 +1474,27 @@ function toggleModelConfigPin() {
         modelSelectionContainer.style.display = 'flex';
         pinBtn.title = 'Unpin Models Config';
         localStorage.setItem('modelConfigPinned', 'true');
+    }
+}
+
+function toggleAutoScroll() {
+    if (!window.chatApp) return;
+    
+    window.chatApp.autoScrollEnabled = !window.chatApp.autoScrollEnabled;
+    const btn = document.getElementById('auto-scroll-toggle');
+    const btnMobile = document.getElementById('auto-scroll-toggle-mobile');
+    
+    if (window.chatApp.autoScrollEnabled) {
+        btn.classList.remove('disabled');
+        btn.title = 'Auto-scroll enabled';
+        btnMobile.classList.remove('disabled');
+        btnMobile.title = 'Auto-scroll enabled';
+        window.chatApp.scrollToBottom();
+    } else {
+        btn.classList.add('disabled');
+        btn.title = 'Auto-scroll disabled';
+        btnMobile.classList.add('disabled');
+        btnMobile.title = 'Auto-scroll disabled';
     }
 }
 

@@ -1259,7 +1259,7 @@ def save_model_settings(model_name):
             return jsonify({'success': False, 'message': 'Invalid model name'}), 400
         
         data = request.get_json() or {}
-        emoji = data.get('emoji', '🤖' if model_name == 'one' else '🌟')
+        emoji = data.get('emoji', '🤖' if model_name == 'one' else '🤖')
         name = data.get('name', 'AI One (Skeptical)' if model_name == 'one' else 'AI Two (Optimistic)')
         prompt = data.get('prompt', '')
         options = data.get('options', {})
@@ -1305,7 +1305,7 @@ def save_model_settings(model_name):
         
         # Ensure default emoji and display_name exist if not set
         if 'emoji' not in conv_data['metadata'][model_key]:
-            conv_data['metadata'][model_key]['emoji'] = '🤔' if model_name == 'one' else '😊'
+            conv_data['metadata'][model_key]['emoji'] = '🤖' if model_name == 'one' else '🤖'
         if 'display_name' not in conv_data['metadata'][model_key]:
             conv_data['metadata'][model_key]['display_name'] = 'AI One (Skeptical)' if model_name == 'one' else 'AI Two (Optimistic)'
         
