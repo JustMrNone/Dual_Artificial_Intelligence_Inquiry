@@ -162,7 +162,7 @@ Whether you're interested in improving the UI, optimizing the conversation logic
 - Report bugs and suggest features via GitHub Issues
 - Improve documentation
 - Submit pull requests for bug fixes or enhancements
-- Share interesting conversation examples>
+- Share interesting conversation examples
 -->
 
 ## License
