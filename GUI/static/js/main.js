@@ -721,6 +721,25 @@ function refreshMessages() {
     chatApp.showNotification('Messages refreshed', 'info');
 }
 
+function scrollToTop() {
+    // Try multiple possible scroll containers
+    const chatMessages = document.getElementById('chat-messages');
+    const body = document.body;
+    const html = document.documentElement;
+    
+    // Check which element is actually scrolled
+    if (chatMessages && chatMessages.scrollTop > 0) {
+        chatMessages.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (body.scrollTop > 0) {
+        body.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (html.scrollTop > 0) {
+        html.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+        // Fallback: scroll window
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
 function startNewChat() {
     showNewChatModal();
 }

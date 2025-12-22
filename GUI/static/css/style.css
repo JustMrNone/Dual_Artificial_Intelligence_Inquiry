@@ -917,6 +917,38 @@ body {
     transition: transform 0.2s ease;
 }
 
+.scroll-to-top-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--background-tertiary);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    padding: 0;
+}
+
+.scroll-to-top-btn:hover {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+    transform: translateY(-2px);
+}
+
+.scroll-to-top-btn i {
+    transition: transform 0.2s ease;
+}
+
+.scroll-to-top-btn:hover i {
+    transform: translateY(-2px);
+}
+
 .model-config-pin {
     width: 40px;
     height: 40px;
