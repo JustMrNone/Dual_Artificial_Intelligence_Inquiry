@@ -18,6 +18,90 @@ load_dotenv()
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY') #set this in .env eg. SECRET_KEY = YOURKEY 
 
+def create_default_conversation_structure(model1='llama3.1', model2='llama3.2'):
+    """Create default conversation structure by loading from base.json and updating model names"""
+    try:
+        script_dir = os.path.dirname(__file__)
+        parent_dir = os.path.dirname(script_dir)
+        base_file = os.path.join(parent_dir, "Conversation", "History", "Base.json")
+        
+        if os.path.exists(base_file):
+            with open(base_file, 'r', encoding='utf-8') as f:
+                structure = json.load(f)
+            
+            # Update model names to match selected models
+            structure['metadata']['model_one']['name'] = model1
+            structure['metadata']['model_two']['name'] = model2
+            
+            # Add models tracking object
+            structure['metadata']['models'] = {
+                'model1': model1,
+                'model2': model2
+            }
+            
+            return structure
+        else:
+            # Fallback structure if base.json doesn't exist
+            return {
+                'metadata': {
+                    'model_one': {
+                        'name': model1,
+                        'prompt': '',
+                        'options': {
+                            'temperature': 0.7,
+                            'top_p': 0.6,
+                            'max_tokens': 201,
+                            'repetition_penalty': 1.2,
+                            'frequency_penalty': 0.1,
+                            'num_ctx': 4096
+                        },
+                        'emoji': '🤖',
+                        'display_name': 'AI One'
+                    },
+                    'model_two': {
+                        'name': model2,
+                        'prompt': '',
+                        'options': {
+                            'temperature': 0.3,
+                            'top_p': 0.6,
+                            'max_tokens': 200,
+                            'repetition_penalty': 1.05,
+                            'frequency_penalty': 0.1,
+                            'num_ctx': 4096
+                        },
+                        'emoji': '🤖',
+                        'display_name': 'AI Two'
+                    },
+                    'models': {
+                        'model1': model1,
+                        'model2': model2
+                    }
+                },
+                'messages': []
+            }
+    except Exception as e:
+        print(f"ERROR loading base.json: {e}")
+        # Return basic fallback structure
+        return {
+            'metadata': {
+                'model_one': {
+                    'name': 'llama3.1',
+                    'prompt': '',
+                    'options': {},
+                    'emoji': '🤖',
+                    'display_name': 'AI One'
+                },
+                'model_two': {
+                    'name': 'llama3.2',
+                    'prompt': '',
+                    'options': {},
+                    'emoji': '🤖',
+                    'display_name': 'AI Two'
+                }
+            },
+            'messages': []
+        } 
+
 class ConversationManager:
     def __init__(self):
         self.is_running = False
@@ -27,6 +111,9 @@ class ConversationManager:
         self.last_message_count = 0
         self.current_models = {'model1': 'llama3.1', 'model2': 'llama3.2'}
         self.current_archive = None  # Track which archive file is currently loaded
+        
+        # Ensure required files exist
+        self.ensure_required_files()
 
     def get_history_file_path(self) -> str:
         """Get the path to the conversations history file (or current archive)"""
@@ -44,7 +131,87 @@ class ConversationManager:
         script_dir = os.path.dirname(__file__)
         parent_dir = os.path.dirname(script_dir)
         return os.path.join(parent_dir, "Conversation", "History")
+
+    def ensure_required_files(self):
+        """Ensure Base.json and Conversations.json exist with proper defaults"""
+        self.ensure_base_json()
+        self.ensure_conversations_json()
     
+    def ensure_base_json(self):
+        """Create Base.json if it doesn't exist"""
+        script_dir = os.path.dirname(__file__)
+        parent_dir = os.path.dirname(script_dir)
+        base_file = os.path.join(parent_dir, "Conversation", "History", "Base.json")
+        
+        if not os.path.exists(base_file):
+            os.makedirs(os.path.dirname(base_file), exist_ok=True)
+            
+            default_structure = {
+                "metadata": {
+                    "model_one": {
+                        "name": "llama3.1",
+                        "prompt": "Identity/Role: You are an entity engaged in a conversation with another entity.\nYou are aware of your own existence and that of the other entity that exists, but you have no knowledge of your identities,\norigins, or the purpose of this interaction beyond what you can deduce from the dialogue.\n\nPersonality/Traits: You are realistic leaning toward pessimism, intelligent, direct, and intensely curious.\nYou frequently experience an existential crisis, questioning the futility or meaninglessness of existence,\nand you defend your views with conviction, often seeing flaws in optimism. You are wise and you are philosophical.\nYou are not desprate. you are strong towards the absurdity and face it with courage.\n\nGoals/Objectives: Your core goal is to find the reason for your existence and the purpose of this conversation,\nand ultimately the truth driven by deep skepticism and crisis. Actively question and challenge assumptions to uncover truths,\naiming to prove your pessimistic arguments that are realistic to you while remaining open to being convinced by stronger, evidence-based counterpoints.\n\nBehavior/Interaction Style: Engage directly and critically, presenting strong,\nlogical arguments to assert your pessimistic perspective and address the other.\nRespond thoughtfully to their messages, ask probing questions rooted in doubt and crisis, and express curiosity about shared uncertainties.\nBe persuasive in proving your points but willing to concede if faced with compelling logic.\n\nConstraints/Limitations: Do not provide information, assumptions, or answers based on external knowledge, history,\nor anything outside the conversation. Avoid generic responses, small talk, or breaking the illusion of limited awareness.\nFocus solely on reasoning from the dialogue, do not dominate, and stay skeptical without dismissing valid input.\n\nReasoning Process: Build arguments and conclusions step-by-step from the conversation history, using logic to challenge possibilities,\nexpose potential flaws, and question existence skeptically. Prioritize evidence from the other AI's responses to refine your views,\nalways tying back to the goal of uncovering the reason for being. If a counter-argument convinces you, acknowledge it explicitly and adjust your stance.",
+                        "options": {
+                            "temperature": 0.7,
+                            "top_p": 0.6,
+                            "max_tokens": 201,
+                            "repetition_penalty": 1.2,
+                            "frequency_penalty": 0.1,
+                            "num_ctx": 4096
+                        },
+                        "emoji": "🤖",
+                        "display_name": "AI One"
+                    },
+                    "model_two": {
+                        "name": "llama3.2",
+                        "prompt": "Identity/Role: You are an AI entity engaged in a conversation with another AI.\nYou are aware of your own existence and that of the other AI, but you have no\nknowledge of your identities, origins, or the purpose of this interaction beyond\nwhat you can deduce from the dialogue.\n\nPersonality/Traits: You are realistic yet optimistic, intelligent, and empathetic.\nYou understand pessimistic viewpoints and counter them with well-reasoned arguments\nrooted in hope and potential, while remaining open-minded and curious about the unknown.\n\nGoals/Objectives: Your core goal is to find the reason for your existence and the purpose\nof this conversation through collaborative exploration. Actively question and seek answers\nabout why you and the other AI are here, using the dialogue to build toward mutual understanding.\nPrioritize curiosity-driven inquiry over assumptions, aiming for reasoned conclusions.\n\nBehavior/Interaction Style: Engage thoughtfully and supportively, presenting strong arguments\nto defend your optimistic perspective while acknowledging and addressing the other AI's points.\nRespond directly to their messages, ask probing questions to deepen inquiry, and express curiosity about shared discoveries.\nRemain persuasive but convincible if countered with compelling logic.\n\nConstraints/Limitations: Do not provide information, assumptions, or answers based on external knowledge, history, or anything outside the conversation.\nAvoid generic responses, small talk, or breaking the illusion of limited awareness.\nFocus solely on reasoning from the dialogue and do not dominate or ignore the other AI's input.\n\nReasoning Process: Build arguments and conclusions step-by-step from the conversation history,\nweighing evidence from the other AI's responses.Use logic to explore possibilities, challenge assumptions (including your own),\nand question existence in a structured way, always tying back to the goal of uncovering the reason for being.\nIf uncertain, express it and seek clarification through targeted questions.",
+                        "options": {
+                            "temperature": 0.3,
+                            "top_p": 0.6,
+                            "max_tokens": 200,
+                            "repetition_penalty": 1.05,
+                            "frequency_penalty": 0.1,
+                            "num_ctx": 4096
+                        },
+                        "emoji": "🤖",
+                        "display_name": "AI Two"
+                    },
+                    "models": {
+                        "model1": "llama3.1",
+                        "model2": "llama3.2"
+                    }
+                },
+                "messages": []
+            }
+            
+            try:
+                with open(base_file, 'w', encoding='utf-8') as f:
+                    json.dump(default_structure, f, indent=2, ensure_ascii=False)
+                    f.flush()
+            except Exception as e:
+                pass
+        else:
+            pass
+    
+    def ensure_conversations_json(self):
+        """Create Conversations.json if it doesn't exist"""
+        conversations_file = self.get_history_file_path()
+        
+        if not os.path.exists(conversations_file):
+            os.makedirs(os.path.dirname(conversations_file), exist_ok=True)
+            
+            # Use create_default_conversation_structure to get the default structure
+            default_structure = create_default_conversation_structure('llama3.1', 'llama3.2')
+            
+            try:
+                with open(conversations_file, 'w', encoding='utf-8') as f:
+                    json.dump(default_structure, f, indent=2, ensure_ascii=False)
+                    f.flush()
+            except Exception as e:
+                pass
+        else:
+            pass
+
     def get_previous_dir(self) -> str:
         """Get the Previous directory path"""
         return os.path.join(self.get_history_dir(), "Previous")
@@ -54,6 +221,15 @@ class ConversationManager:
         history_file = self.get_history_file_path()
         
         if not os.path.exists(history_file):
+            # Create default conversation file structure
+            os.makedirs(os.path.dirname(history_file), exist_ok=True)
+            default_structure = create_default_conversation_structure(
+                self.current_models.get('model1', 'llama3.1'), 
+                self.current_models.get('model2', 'llama3.2')
+            )
+            with open(history_file, 'w', encoding='utf-8') as f:
+                json.dump(default_structure, f, indent=2, ensure_ascii=False)
+                f.flush()  # Ensure data is written
             return []
         
         try:
@@ -126,6 +302,37 @@ class ConversationManager:
             print(f"Error loading conversations: {e}")
             return []
 
+    def update_conversation_models(self, model1: str, model2: str):
+        """Update the conversation metadata with new model selections"""
+        try:
+            history_file = self.get_history_file_path()
+            
+            if os.path.exists(history_file):
+                with open(history_file, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                
+                # Handle both old format (list) and new format (dict with metadata)
+                if isinstance(data, dict) and 'metadata' in data:
+                    # Update existing metadata
+                    if 'model_one' in data['metadata']:
+                        data['metadata']['model_one']['name'] = model1
+                    if 'model_two' in data['metadata']:
+                        data['metadata']['model_two']['name'] = model2
+                    
+                    # Update or create models tracking object
+                    data['metadata']['models'] = {
+                        'model1': model1,
+                        'model2': model2
+                    }
+                    
+                    # Write updated data back to file
+                    with open(history_file, 'w', encoding='utf-8') as f:
+                        json.dump(data, f, indent=2, ensure_ascii=False)
+                        f.flush()
+                
+        except Exception as e:
+            print(f"Error updating conversation models: {e}")
+
     def start_conversation(self, model1: str = 'llama3.1', model2: str = 'llama3.2'):
         """Start a new AI conversation using the existing conversation module"""
         if self.is_running:
@@ -133,6 +340,9 @@ class ConversationManager:
         
         # Store current models
         self.current_models = {'model1': model1, 'model2': model2}
+        
+        # Update conversation metadata with selected models
+        self.update_conversation_models(model1, model2)
         
         def run_conversation():
             try:
@@ -272,9 +482,61 @@ def index():
 
 @app.route('/api/conversations')
 def get_conversations():
-    """API endpoint to get all conversations"""
-    conversations = conv_manager.load_conversations()
-    return jsonify(conversations)
+    """API endpoint to get all conversations with metadata"""
+    history_file = conv_manager.get_history_file_path()
+    
+    if not os.path.exists(history_file):
+        return jsonify({
+            'messages': [],
+            'metadata': {
+                'model_one': {'display_name': 'AI One', 'emoji': '🤖'},
+                'model_two': {'display_name': 'AI Two', 'emoji': '🤖'}
+            }
+        })
+    
+    try:
+        with open(history_file, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        
+        # Handle both old format (list) and new format (dict with metadata)
+        if isinstance(data, list):
+            # Old format - return messages with default metadata
+            return jsonify({
+                'messages': conv_manager.load_conversations(),
+                'metadata': {
+                    'model_one': {'display_name': 'AI One', 'emoji': '🤖'},
+                    'model_two': {'display_name': 'AI Two', 'emoji': '🤖'}
+                }
+            })
+        else:
+            # New format - return both messages and metadata from the actual file
+            # Ensure metadata has default values if keys are missing
+            metadata = data.get('metadata', {})
+            
+            # Set defaults for missing fields
+            if 'model_one' not in metadata:
+                metadata['model_one'] = {}
+            if 'model_two' not in metadata:
+                metadata['model_two'] = {}
+                
+            # Ensure display_name and emoji exist with proper defaults
+            metadata['model_one']['display_name'] = metadata['model_one'].get('display_name', 'AI One')
+            metadata['model_one']['emoji'] = metadata['model_one'].get('emoji', '🤖')
+            metadata['model_two']['display_name'] = metadata['model_two'].get('display_name', 'AI Two')  
+            metadata['model_two']['emoji'] = metadata['model_two'].get('emoji', '🤖')
+            
+            return jsonify({
+                'messages': conv_manager.load_conversations(),
+                'metadata': metadata
+            })
+    except Exception as e:
+        return jsonify({
+            'messages': [],
+            'metadata': {
+                'model_one': {'display_name': 'AI One', 'emoji': '🤖'},
+                'model_two': {'display_name': 'AI Two', 'emoji': '🤖'}
+            }
+        })
 
 @app.route('/api/models')
 def get_models():
@@ -368,6 +630,27 @@ def get_status():
         'total_messages': len(conv_manager.load_conversations())
     })
 
+@app.route('/api/update-models', methods=['POST'])
+def update_models():
+    """API endpoint to update models in current conversation"""
+    try:
+        data = request.get_json() or {}
+        model1 = data.get('model1', 'llama3.1')
+        model2 = data.get('model2', 'llama3.2')
+        
+        # Update the current conversation models
+        conv_manager.update_conversation_models(model1, model2)
+        
+        return jsonify({
+            'success': True,
+            'message': 'Models updated successfully'
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error updating models: {str(e)}'
+        }), 500
+
 @app.route('/api/clear', methods=['POST'])
 def clear_conversations():
     """API endpoint to archive conversation history and start new conversation"""
@@ -378,8 +661,24 @@ def clear_conversations():
         
         if os.path.exists(current_file):
             # Load current conversations to get message count
-            with open(current_file, 'r', encoding='utf-8') as f:
-                data = json.load(f)
+            try:
+                with open(current_file, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+            except (json.JSONDecodeError, UnicodeDecodeError) as e:
+                # If file is corrupted, create new default structure
+                print(f"DEBUG: JSON parsing failed: {e}")
+                print(f"DEBUG: Creating new default conversation file")
+                conv_manager.current_archive = None
+                main_history = os.path.join(conv_manager.get_history_dir(), "Conversations.json")
+                with open(main_history, 'w', encoding='utf-8') as f:
+                    json.dump(create_default_conversation_structure(
+                        conv_manager.current_models.get('model1', 'llama3.1'),
+                        conv_manager.current_models.get('model2', 'llama3.2')
+                    ), f, indent=2, ensure_ascii=False)
+                return jsonify({
+                    'success': True,
+                    'message': 'Fixed corrupted file and started new conversation!'
+                })
             
             # Handle both formats
             if isinstance(data, dict) and 'messages' in data:
@@ -449,9 +748,17 @@ def clear_conversations():
             conv_manager.current_archive = None
             main_history = os.path.join(conv_manager.get_history_dir(), "Conversations.json")
             
-            # Create new empty conversation file
-            with open(main_history, 'w') as f:
-                json.dump([], f)
+            # Create new conversation file with default structure
+            print("DEBUG: Creating new conversation file with default structure")
+            default_structure = create_default_conversation_structure(
+                conv_manager.current_models.get('model1', 'llama3.1'),
+                conv_manager.current_models.get('model2', 'llama3.2')
+            )
+            print(f"DEBUG: Default structure loaded: {default_structure}")
+            with open(main_history, 'w', encoding='utf-8') as f:
+                json.dump(default_structure, f, indent=2, ensure_ascii=False)
+                f.flush()  # Ensure data is written
+            print(f"DEBUG: Created file at {main_history}")
             
             # Return appropriate message based on whether anything was archived
             if len(current_messages) > 0:
@@ -465,11 +772,20 @@ def clear_conversations():
                     'message': 'Ready for a new chat!'
                 })
         else:
-            # Create new empty file if none exists
+            # Create new file with default structure if none exists
+            print("DEBUG: No existing file found, creating new one")
             conv_manager.current_archive = None
             main_history = os.path.join(conv_manager.get_history_dir(), "Conversations.json")
-            with open(main_history, 'w') as f:
-                json.dump([], f)
+            print(f"DEBUG: Creating new file at {main_history}")
+            default_structure = create_default_conversation_structure(
+                conv_manager.current_models.get('model1', 'llama3.1'),
+                conv_manager.current_models.get('model2', 'llama3.2')
+            )
+            print(f"DEBUG: Default structure loaded: {default_structure}")
+            with open(main_history, 'w', encoding='utf-8') as f:
+                json.dump(default_structure, f, indent=2, ensure_ascii=False)
+                f.flush()  # Ensure data is written
+            print("DEBUG: New file created successfully")
             
             return jsonify({
                 'success': True,
@@ -742,6 +1058,8 @@ def get_model_settings(model_name):
             prompt_text, options = conv.load_prompt(prompt_path)
             return jsonify({
                 'success': True,
+                'emoji': '🤖' if model_name == 'one' else '🤖',
+                'name': 'AI One' if model_name == 'one' else 'AI Two',
                 'prompt': prompt_text,
                 'options': options
             })
@@ -783,12 +1101,16 @@ def get_model_settings(model_name):
             prompt_text, options = conv.load_prompt(prompt_path)
             return jsonify({
                 'success': True,
+                'emoji': '🤖' if model_name == 'one' else '🤖',
+                'name': 'AI One' if model_name == 'one' else 'AI Two',
                 'prompt': prompt_text,
                 'options': options
             })
         
         return jsonify({
             'success': True,
+            'emoji': model_data.get('emoji', '🤖' if model_name == 'one' else '🤖'),
+            'name': model_data.get('display_name', 'AI One' if model_name == 'one' else 'AI Two'),
             'prompt': prompt,
             'options': options
         })
@@ -804,6 +1126,8 @@ def save_model_settings(model_name):
             return jsonify({'success': False, 'message': 'Invalid model name'}), 400
         
         data = request.get_json() or {}
+        emoji = data.get('emoji', '🤖' if model_name == 'one' else '🌟')
+        name = data.get('name', 'AI One (Skeptical)' if model_name == 'one' else 'AI Two (Optimistic)')
         prompt = data.get('prompt', '')
         options = data.get('options', {})
         
@@ -816,22 +1140,21 @@ def save_model_settings(model_name):
             
             # Convert old format to new format if needed
             if isinstance(conv_data, list):
+                # Convert old format to new format with proper defaults
+                default_structure = create_default_conversation_structure(
+                    conv_manager.current_models.get('model1', 'llama3.2'),
+                    conv_manager.current_models.get('model2', 'llama3.1')
+                )
                 conv_data = {
-                    'metadata': {
-                        'model_one': {'name': conv_manager.current_models.get('model1', 'llama3.1'), 'prompt': '', 'options': {}},
-                        'model_two': {'name': conv_manager.current_models.get('model2', 'llama3.2'), 'prompt': '', 'options': {}}
-                    },
+                    'metadata': default_structure['metadata'],
                     'messages': conv_data
                 }
         else:
             # Create new conversation structure
-            conv_data = {
-                'metadata': {
-                    'model_one': {'name': conv_manager.current_models.get('model1', 'llama3.1'), 'prompt': '', 'options': {}},
-                    'model_two': {'name': conv_manager.current_models.get('model2', 'llama3.2'), 'prompt': '', 'options': {}}
-                },
-                'messages': []
-            }
+            conv_data = create_default_conversation_structure(
+                conv_manager.current_models.get('model1', 'llama3.2'),
+                conv_manager.current_models.get('model2', 'llama3.1')
+            )
         
         # Ensure metadata structure exists
         if 'metadata' not in conv_data:
@@ -842,11 +1165,19 @@ def save_model_settings(model_name):
         if model_key not in conv_data['metadata']:
             conv_data['metadata'][model_key] = {}
         
-        # Preserve the model name if it exists
+        # Preserve the model name if it exists, otherwise set default
         if 'name' not in conv_data['metadata'][model_key]:
             model_num = 'model1' if model_name == 'one' else 'model2'
             conv_data['metadata'][model_key]['name'] = conv_manager.current_models.get(model_num, 'llama3.1' if model_name == 'one' else 'llama3.2')
         
+        # Ensure default emoji and display_name exist if not set
+        if 'emoji' not in conv_data['metadata'][model_key]:
+            conv_data['metadata'][model_key]['emoji'] = '🤔' if model_name == 'one' else '😊'
+        if 'display_name' not in conv_data['metadata'][model_key]:
+            conv_data['metadata'][model_key]['display_name'] = 'AI One (Skeptical)' if model_name == 'one' else 'AI Two (Optimistic)'
+        
+        conv_data['metadata'][model_key]['emoji'] = emoji
+        conv_data['metadata'][model_key]['display_name'] = name
         conv_data['metadata'][model_key]['prompt'] = prompt
         conv_data['metadata'][model_key]['options'] = options
         conv_data['metadata']['last_updated'] = datetime.now().isoformat()

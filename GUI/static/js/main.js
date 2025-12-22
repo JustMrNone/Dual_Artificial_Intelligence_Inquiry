@@ -1,4 +1,5 @@
 // Chat Application JavaScript
+
 class ChatApp {
     constructor() {
         this.messages = [];
@@ -120,15 +121,7 @@ class ChatApp {
             if (result.success) {
                 // Update model dropdowns if models were returned
                 if (result.models) {
-                    const model1Select = document.getElementById('model1');
-                    const model2Select = document.getElementById('model2');
-                    
-                    if (model1Select && result.models.model1) {
-                        model1Select.value = result.models.model1;
-                    }
-                    if (model2Select && result.models.model2) {
-                        model2Select.value = result.models.model2;
-                    }
+                    this.setModelDropdowns(result.models.model1, result.models.model2);
                 }
                 
                 // Reload messages first
@@ -224,13 +217,15 @@ class ChatApp {
             model2Select.value = models[0].name;
         }
         
-        // Add change event listeners to save selections
+        // Add change event listeners to save selections and update conversation
         model1Select.addEventListener('change', () => {
             localStorage.setItem('selectedModel1', model1Select.value);
+            this.updateConversationModels();
         });
         
         model2Select.addEventListener('change', () => {
             localStorage.setItem('selectedModel2', model2Select.value);
+            this.updateConversationModels();
         });
     }
 
@@ -240,15 +235,60 @@ class ChatApp {
 
     async loadMessages() {
         try {
-            const response = await fetch('/api/conversations');
-            const messages = await response.json();
+            // Add cache busting to ensure fresh data
+            const timestamp = new Date().getTime();
+            const response = await fetch(`/api/conversations?_t=${timestamp}`);
+            const data = await response.json();
             
-            this.messages = messages;
+            console.log('Loaded conversation data:', data); // Debug log
+            
+            // Handle new response format with metadata
+            if (data.messages && data.metadata) {
+                this.messages = data.messages;
+                this.conversationMetadata = data.metadata;
+                console.log('Set conversation metadata:', this.conversationMetadata); // Debug log
+                
+                // Sync model dropdowns with conversation file models
+                if (data.metadata.models) {
+                    this.setModelDropdowns(data.metadata.models.model1, data.metadata.models.model2);
+                }
+            } else {
+                // Fallback for old format
+                this.messages = data;
+                this.conversationMetadata = {
+                    model_one: { display_name: 'AI One', emoji: '🤖' },
+                    model_two: { display_name: 'AI Two', emoji: '🤖' }
+                };
+                console.log('Using fallback metadata:', this.conversationMetadata); // Debug log
+            }
+            
             this.renderMessages();
+            this.updateModelLabelsInUI();
         } catch (error) {
             console.error('Error loading messages:', error);
             this.showError('Failed to load messages');
         }
+    }
+
+    setModelDropdowns(model1, model2) {
+        const model1Select = document.getElementById('model1');
+        const model2Select = document.getElementById('model2');
+        
+        if (model1Select && model1) {
+            model1Select.value = model1;
+            localStorage.setItem('selectedModel1', model1);
+        }
+        if (model2Select && model2) {
+            model2Select.value = model2;
+            localStorage.setItem('selectedModel2', model2);
+        }
+        
+        console.log(`Set model dropdowns to: ${model1}, ${model2}`);
+    }
+
+    async loadConversationData() {
+        // Method to refresh both messages and metadata
+        await this.loadMessages();
     }
 
     renderMessages() {
@@ -322,10 +362,12 @@ class ChatApp {
         const timestamp = this.formatTimestamp(message.timestamp);
         
         let senderDisplay = message.sender;
+        const modelLabels = this.getModelLabels();
+        
         if (message.sender === 'One') {
-            senderDisplay = '🤔 AI One (Skeptical)';
+            senderDisplay = `${modelLabels.one.emoji} ${modelLabels.one.name}`;
         } else if (message.sender === 'Two') {
-            senderDisplay = '💭 AI Two (Optimistic)';
+            senderDisplay = `${modelLabels.two.emoji} ${modelLabels.two.name}`;
         }
 
         return `
@@ -387,6 +429,48 @@ class ChatApp {
             return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         }
     }
+    
+    getModelLabels() {
+        // Get model labels from conversation metadata or use defaults
+        console.log('Getting model labels from metadata:', this.conversationMetadata); // Debug log
+        console.log('model_one data:', this.conversationMetadata?.model_one); // Debug log
+        console.log('model_two data:', this.conversationMetadata?.model_two); // Debug log
+        
+        const labels = {
+            one: {
+                name: this.conversationMetadata?.model_one?.display_name || "AI One",
+                emoji: this.conversationMetadata?.model_one?.emoji || "🤖"
+            },
+            two: {
+                name: this.conversationMetadata?.model_two?.display_name || "AI Two",
+                emoji: this.conversationMetadata?.model_two?.emoji || "🤖"
+            }
+        };
+        
+        console.log('Generated model labels:', labels); // Debug log
+        console.log('AI Two emoji from metadata:', this.conversationMetadata?.model_two?.emoji);
+        console.log('AI Two emoji in labels:', labels.two.emoji);
+        return labels;
+    }
+    
+    updateModelLabelsInUI() {
+        // Update model labels in the UI with current conversation metadata
+        const modelLabels = this.getModelLabels();
+        
+        console.log('Updating UI labels:', modelLabels); // Debug log
+        
+        const label1 = document.getElementById('model1-label');
+        if (label1) {
+            label1.textContent = `${modelLabels.one.emoji} ${modelLabels.one.name}:`;
+            console.log('Updated label1 to:', label1.textContent); // Debug log
+        }
+        
+        const label2 = document.getElementById('model2-label');
+        if (label2) {
+            label2.textContent = `${modelLabels.two.emoji} ${modelLabels.two.name}:`;
+            console.log('Updated label2 to:', label2.textContent); // Debug log
+        }
+    }
 
     async updateStatus() {
         try {
@@ -439,8 +523,12 @@ class ChatApp {
     }
 
     async startConversation() {
-        const model1 = document.getElementById('model1').value;
-        const model2 = document.getElementById('model2').value;
+        // For new conversations, use Base.json defaults instead of current dropdown values
+        const model1 = 'llama3.1';
+        const model2 = 'llama3.2';
+        
+        // Update dropdowns to match the defaults for new conversation
+        this.setModelDropdowns(model1, model2);
         
         try {
             const response = await fetch('/api/start', {
@@ -523,6 +611,51 @@ class ChatApp {
         }
     }
 
+    async updateConversationModels() {
+        try {
+            const model1Select = document.getElementById('model1');
+            const model2Select = document.getElementById('model2');
+            
+            if (!model1Select || !model2Select) {
+                console.log('Model selects not found');
+                return;
+            }
+
+            const response = await fetch('/api/update-models', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model1: model1Select.value,
+                    model2: model2Select.value
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                console.log('Models updated successfully');
+                
+                // Update localStorage to match current selection
+                localStorage.setItem('selectedModel1', model1Select.value);
+                localStorage.setItem('selectedModel2', model2Select.value);
+                
+                // Refresh side panel to show updated models
+                await this.loadArchives();
+                
+                // Refresh conversation data to get updated metadata
+                await this.loadMessages();
+                
+                console.log(`Updated models to: ${model1Select.value}, ${model2Select.value}`);
+            } else {
+                console.error('Failed to update models:', result.message);
+            }
+        } catch (error) {
+            console.error('Error updating conversation models:', error);
+        }
+    }
+
     async clearHistory() {
         try {
             // If conversation is running, stop it first
@@ -545,6 +678,8 @@ class ChatApp {
                 this.updateStatus();
                 // Reload archives list
                 this.loadArchives();
+                // Refresh conversation data to get new default metadata
+                await this.loadConversationData();
             } else {
                 this.showError(result.message);
             }
@@ -701,24 +836,25 @@ class ChatApp {
 let chatApp;
 
 function toggleStartStop() {
-    if (chatApp.isRunning || chatApp.isPaused) {
-        chatApp.stopConversation();
-    } else {
-        chatApp.startConversation();
+    if (window.chatApp && (window.chatApp.isRunning || window.chatApp.isPaused)) {
+        window.chatApp.stopConversation();
+    } else if (window.chatApp) {
+        window.chatApp.startConversation();
     }
 }
 
 function togglePauseResume() {
-    if (chatApp.isPaused) {
-        chatApp.resumeConversation();
-    } else {
-        chatApp.pauseConversation();
+    if (window.chatApp && window.chatApp.isPaused) {
+        window.chatApp.resumeConversation();
+    } else if (window.chatApp) {
+        window.chatApp.pauseConversation();
     }
 }
 
 function refreshMessages() {
-    chatApp.loadMessages();
-    chatApp.showNotification('Messages refreshed', 'info');
+    if (window.chatApp) {
+        window.chatApp.loadMessages();
+    }
 }
 
 function scrollToTop() {
@@ -755,17 +891,21 @@ function closeNewChatModal() {
 
 function confirmNewChat() {
     closeNewChatModal();
-    chatApp.clearHistory();
+    if (window.chatApp) {
+        window.chatApp.clearHistory();
+    }
 }
 
 function closeDeleteModal() {
     document.getElementById('delete-conversation-modal').style.display = 'none';
-    chatApp.conversationToDelete = null;
+    if (window.chatApp) {
+        window.chatApp.conversationToDelete = null;
+    }
 }
 
 function confirmDeleteConversation() {
-    if (chatApp.conversationToDelete) {
-        chatApp.deleteConversation(chatApp.conversationToDelete);
+    if (window.chatApp && window.chatApp.conversationToDelete) {
+        window.chatApp.deleteConversation(window.chatApp.conversationToDelete);
         closeDeleteModal();
     }
 }
@@ -777,12 +917,20 @@ async function openModelSettings(modelName) {
     currentModelSettings = modelName;
     const modal = document.getElementById('model-settings-modal');
     const title = document.getElementById('settings-model-title');
+    const emojiInput = document.getElementById('ai-emoji-input');
+    const nameInput = document.getElementById('ai-name-input');
     const systemPromptInput = document.getElementById('system-prompt-input');
     const optionsInput = document.getElementById('options-input');
     const saveBtn = document.getElementById('save-settings-btn');
     
+    // Default values
+    const defaults = {
+        one: { emoji: '🤖', name: 'AI One' },
+        two: { emoji: '🤖', name: 'AI Two' }
+    };
+    
     // Update title
-    title.textContent = modelName === 'one' ? 'AI One Settings (Skeptical)' : 'AI Two Settings (Optimistic)';
+    title.textContent = `${defaults[modelName].name} Settings`;
     
     // Load current settings
     try {
@@ -790,15 +938,21 @@ async function openModelSettings(modelName) {
         const result = await response.json();
         
         if (result.success) {
+            emojiInput.value = result.emoji || defaults[modelName].emoji;
+            nameInput.value = result.name || defaults[modelName].name;
             systemPromptInput.value = result.prompt || '';
             optionsInput.value = JSON.stringify(result.options || {}, null, 2);
             validateJSON();
         } else {
-            chatApp.showError('Failed to load settings');
+            // Use defaults if no settings found
+            emojiInput.value = defaults[modelName].emoji;
+            nameInput.value = defaults[modelName].name;
         }
     } catch (error) {
         console.error('Error loading settings:', error);
-        chatApp.showError('Failed to load settings');
+        // Use defaults on error
+        emojiInput.value = defaults[modelName].emoji;
+        nameInput.value = defaults[modelName].name;
     }
     
     modal.style.display = 'flex';
@@ -850,6 +1004,8 @@ async function saveModelSettings() {
         return;
     }
     
+    const emoji = document.getElementById('ai-emoji-input').value.trim() || '🤖';
+    const name = document.getElementById('ai-name-input').value.trim() || 'AI';
     const systemPrompt = document.getElementById('system-prompt-input').value;
     const optionsText = document.getElementById('options-input').value.trim();
     
@@ -858,7 +1014,7 @@ async function saveModelSettings() {
         try {
             options = JSON.parse(optionsText);
         } catch (e) {
-            chatApp.showError('Invalid JSON in options');
+            alert('Invalid JSON in options');
             return;
         }
     }
@@ -870,6 +1026,8 @@ async function saveModelSettings() {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
+                emoji: emoji,
+                name: name,
                 prompt: systemPrompt,
                 options: options
             })
@@ -878,14 +1036,47 @@ async function saveModelSettings() {
         const result = await response.json();
         
         if (result.success) {
-            chatApp.showNotification('Settings saved successfully', 'success');
+            console.log('Settings saved successfully, refreshing conversation data...');
+            
+            // Refresh conversation data to get updated metadata
+            if (window.chatApp) {
+                await window.chatApp.loadConversationData();
+            }
+            
             closeModelSettings();
         } else {
-            chatApp.showError(result.message || 'Failed to save settings');
+            alert(result.message || 'Failed to save settings');
         }
     } catch (error) {
         console.error('Error saving settings:', error);
-        chatApp.showError('Failed to save settings');
+        alert('Failed to save settings');
+    }
+}
+
+// Function to force refresh of UI labels from conversation data
+// REMOVED: This function was causing repeated label refreshes
+
+// Function to update model labels with custom emoji and names
+async function updateModelLabels() {
+    try {
+        // Trigger a reload of messages which will update the metadata and labels
+        if (window.chatApp && window.chatApp.loadMessages) {
+            await window.chatApp.loadMessages();
+        }
+    } catch (error) {
+        console.error('Error updating model labels:', error);
+    }
+}
+
+// Function to re-render all existing messages with updated model labels
+function reRenderMessages() {
+    try {
+        // Use the global chatApp instance and reload messages to get fresh data
+        if (window.chatApp && typeof window.chatApp.loadMessages === 'function') {
+            window.chatApp.loadMessages();
+        }
+    } catch (error) {
+        console.error('Error re-rendering messages:', error);
     }
 }
 
@@ -901,7 +1092,9 @@ function toggleArchivesSidebar() {
         // Always reload archives when opening
         const container = document.getElementById('archives-list');
         container.innerHTML = '<div class="prev-conversations-loading">Loading...</div>';
-        chatApp.loadArchives();
+        if (window.chatApp && window.chatApp.loadArchives) {
+            window.chatApp.loadArchives();
+        }
     }
 }
 
@@ -937,7 +1130,9 @@ function searchMessages() {
     
     if (!searchTerm) {
         // Re-render messages without highlights
-        chatApp.renderMessages();
+        if (window.chatApp && window.chatApp.renderMessages) {
+            window.chatApp.renderMessages();
+        }
         return;
     }
     
@@ -1057,6 +1252,13 @@ function toggleModelConfig() {
     const modelSelectionContainer = document.getElementById('model-selection-container');
     const toggleBtn = document.getElementById('model-config-toggle');
     const pinBtn = document.getElementById('model-config-pin');
+    
+    // Check if elements exist
+    if (!modelSelectionContainer || !toggleBtn) {
+        console.warn('Model config elements not found');
+        return;
+    }
+    
     const icon = toggleBtn.querySelector('i');
     
     // Don't toggle if pinned
@@ -1066,10 +1268,10 @@ function toggleModelConfig() {
     
     if (modelSelectionContainer.style.display === 'none' || modelSelectionContainer.style.display === '') {
         modelSelectionContainer.style.display = 'flex';
-        icon.style.transform = 'rotate(90deg)';
+        if (icon) icon.style.transform = 'rotate(90deg)';
     } else {
         modelSelectionContainer.style.display = 'none';
-        icon.style.transform = 'rotate(0deg)';
+        if (icon) icon.style.transform = 'rotate(0deg)';
     }
 }
 
@@ -1077,6 +1279,12 @@ function toggleModelConfig() {
 function toggleModelConfigPin() {
     const pinBtn = document.getElementById('model-config-pin');
     const modelSelectionContainer = document.getElementById('model-selection-container');
+    
+    // Check if elements exist
+    if (!pinBtn || !modelSelectionContainer) {
+        console.warn('Model config pin elements not found');
+        return;
+    }
     
     if (pinBtn.classList.contains('pinned')) {
         // Unpin
@@ -1122,7 +1330,9 @@ function loadModelConfigPinState() {
 document.addEventListener('DOMContentLoaded', () => {
     loadTheme();
     loadModelConfigPinState();
-    chatApp = new ChatApp();
+    window.chatApp = new ChatApp();
+    
+    // Labels will be loaded automatically by ChatApp initialization
     
     // Add JSON validation listener
     const optionsInput = document.getElementById('options-input');
@@ -1133,7 +1343,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Cleanup interval on page unload
 window.addEventListener('beforeunload', () => {
-    if (chatApp && chatApp.refreshInterval) {
-        clearInterval(chatApp.refreshInterval);
+    if (window.chatApp && window.chatApp.refreshInterval) {
+        clearInterval(window.chatApp.refreshInterval);
     }
 });

@@ -103,7 +103,7 @@
                 </button>
                 <div class="model-selection" id="model-selection">
                     <div class="model-input">
-                        <label for="model1">AI One (Skeptical):</label>
+                        <label for="model1" id="model1-label">🤖 AI One (Skeptical):</label>
                         <div class="model-select-wrapper">
                             <select id="model1">
                                 <option value="llama3.1" selected>Llama 3.1</option>
@@ -116,7 +116,7 @@
                         </div>
                     </div>
                     <div class="model-input">
-                        <label for="model2">AI Two (Optimistic):</label>
+                        <label for="model2" id="model2-label">🌟 AI Two (Optimistic):</label>
                         <div class="model-select-wrapper">
                             <select id="model2">
                                 <option value="llama3.2" selected>Llama 3.2</option>
@@ -217,6 +217,16 @@
             </div>
             <div class="modal-body">
                 <div class="settings-form">
+                    <div class="form-group">
+                        <label for="ai-emoji-input">AI Emoji</label>
+                        <input type="text" id="ai-emoji-input" class="settings-input emoji-input" placeholder="🤖" maxlength="2">
+                        <div class="field-description">Choose an emoji to represent this AI</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="ai-name-input">AI Name</label>
+                        <input type="text" id="ai-name-input" class="settings-input" placeholder="AI One (Skeptical)">
+                        <div class="field-description">Set a custom name for this AI</div>
+                    </div>
                     <div class="form-group">
                         <label for="system-prompt-input">System Prompt</label>
                         <textarea id="system-prompt-input" class="settings-textarea" rows="8" placeholder="Enter the system prompt for this AI..."></textarea>

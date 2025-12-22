@@ -176,12 +176,16 @@ class Conversation:
                     'model_one': {
                         'name': self.modelone,
                         'prompt': self.model_one_prompt,
-                        'options': self.model_one_options
+                        'options': self.model_one_options,
+                        'emoji': '�',
+                        'display_name': 'AI One'
                     },
                     'model_two': {
                         'name': self.modeltwo,
                         'prompt': self.model_two_prompt,
-                        'options': self.model_two_options
+                        'options': self.model_two_options,
+                        'emoji': '🤖',
+                        'display_name': 'AI Two'
                     },
                     'last_updated': datetime.now().isoformat() if 'datetime' in dir() else None
                 },

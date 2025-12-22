@@ -1579,6 +1579,36 @@ body {
     box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.1);
 }
 
+.settings-input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-small);
+    background: var(--background-secondary);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+
+.settings-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+}
+
+.emoji-input {
+    text-align: center;
+    font-size: 1.5rem;
+    max-width: 80px;
+}
+
+.field-description {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+}
+
 .json-error {
     color: var(--danger-color);
     font-size: 0.85rem;
@@ -1596,4 +1626,18 @@ body {
 
 [data-theme="dark"] .settings-textarea:focus {
     box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.2);
+}
+
+[data-theme="dark"] .settings-input {
+    background: var(--background-tertiary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .settings-input:focus {
+    box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.2);
+}
+
+[data-theme="dark"] .field-description {
+    color: var(--text-secondary);
 }
