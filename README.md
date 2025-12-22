@@ -1,4 +1,4 @@
-# AI Conversation Platform
+# AIs Discussion Platform
 
 A web application that enables two AI models to have autonomous conversations with full customization control.
 
