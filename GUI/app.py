@@ -80,7 +80,6 @@ def create_default_conversation_structure(model1='llama3.1', model2='llama3.2'):
                 'messages': []
             }
     except Exception as e:
-        print(f"ERROR loading base.json: {e}")
         # Return basic fallback structure
         return {
             'metadata': {
@@ -299,7 +298,6 @@ class ConversationManager:
             
             return conversations
         except Exception as e:
-            print(f"Error loading conversations: {e}")
             return []
 
     def update_conversation_models(self, model1: str, model2: str):
@@ -331,7 +329,7 @@ class ConversationManager:
                         f.flush()
                 
         except Exception as e:
-            print(f"Error updating conversation models: {e}")
+            pass
 
     def start_conversation(self, model1: str = 'llama3.1', model2: str = 'llama3.2'):
         """Start a new AI conversation using the existing conversation module"""
@@ -421,14 +419,12 @@ class ConversationManager:
                             break
                             
                     except KeyboardInterrupt:
-                        print("\nConversation interrupted by user")
                         break
                     except Exception as e:
-                        print(f"Error in conversation exchange: {e}")
                         break
                 
             except Exception as e:
-                print(f"Error in conversation: {e}")
+                pass
             finally:
                 self.is_running = False
                 self.is_paused = False
@@ -666,8 +662,6 @@ def clear_conversations():
                     data = json.load(f)
             except (json.JSONDecodeError, UnicodeDecodeError) as e:
                 # If file is corrupted, create new default structure
-                print(f"DEBUG: JSON parsing failed: {e}")
-                print(f"DEBUG: Creating new default conversation file")
                 conv_manager.current_archive = None
                 main_history = os.path.join(conv_manager.get_history_dir(), "Conversations.json")
                 with open(main_history, 'w', encoding='utf-8') as f:
@@ -749,16 +743,14 @@ def clear_conversations():
             main_history = os.path.join(conv_manager.get_history_dir(), "Conversations.json")
             
             # Create new conversation file with default structure
-            print("DEBUG: Creating new conversation file with default structure")
             default_structure = create_default_conversation_structure(
                 conv_manager.current_models.get('model1', 'llama3.1'),
                 conv_manager.current_models.get('model2', 'llama3.2')
             )
-            print(f"DEBUG: Default structure loaded: {default_structure}")
             with open(main_history, 'w', encoding='utf-8') as f:
                 json.dump(default_structure, f, indent=2, ensure_ascii=False)
                 f.flush()  # Ensure data is written
-            print(f"DEBUG: Created file at {main_history}")
+            # print(f"DEBUG: Created file at {main_history}")
             
             # Return appropriate message based on whether anything was archived
             if len(current_messages) > 0:
@@ -773,19 +765,15 @@ def clear_conversations():
                 })
         else:
             # Create new file with default structure if none exists
-            print("DEBUG: No existing file found, creating new one")
             conv_manager.current_archive = None
             main_history = os.path.join(conv_manager.get_history_dir(), "Conversations.json")
-            print(f"DEBUG: Creating new file at {main_history}")
             default_structure = create_default_conversation_structure(
                 conv_manager.current_models.get('model1', 'llama3.1'),
                 conv_manager.current_models.get('model2', 'llama3.2')
             )
-            print(f"DEBUG: Default structure loaded: {default_structure}")
             with open(main_history, 'w', encoding='utf-8') as f:
                 json.dump(default_structure, f, indent=2, ensure_ascii=False)
                 f.flush()  # Ensure data is written
-            print("DEBUG: New file created successfully")
             
             return jsonify({
                 'success': True,
@@ -864,7 +852,7 @@ def get_archives():
                             'models': {'model1': 'llama3.1', 'model2': 'llama3.2'}
                         })
                 except Exception as e:
-                    print(f"Error reading archive {filename}: {e}")
+                    # print(f"Error reading archive {filename}: {e}")
                     continue
         
         # Sort by archived_at descending (newest first)
