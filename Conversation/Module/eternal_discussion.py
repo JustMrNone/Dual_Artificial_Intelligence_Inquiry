@@ -177,7 +177,7 @@ class Conversation:
                         'name': self.modelone,
                         'prompt': self.model_one_prompt,
                         'options': self.model_one_options,
-                        'emoji': '�',
+                        'emoji': '🤖',
                         'display_name': 'AI One'
                     },
                     'model_two': {
